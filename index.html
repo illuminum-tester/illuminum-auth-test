@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Webhook delivery simulator</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f2f5f7; color: #14283f; font: 1rem/1.5 system-ui }
+  main { max-width: 42rem; margin: 8vh auto; padding: 1.5rem }
+  h1 { letter-spacing: -.045em; line-height: 1.15 }
+  select { display: block; margin: .5rem 0 1.5rem; width: 100%; padding: .75rem; font: inherit }
+  ol { list-style: none; padding: 0 }
+  li { background: white; border-left: 4px solid #63728b; margin: .5rem 0;
+       padding: 1rem; display: flex; flex-wrap: wrap; gap: 1rem }
+  li:last-child { border-color: #c64536 }
+  li.delivered { border-color: #008065 }
+  strong { margin-left: auto }
+  code { color: #425573; align-self: center }
+</style>
+<main>
+  <h1>Webhook delivery simulator</h1>
+  <p>Rate limits and server errors get two more chances. The first retry waits
+     5 seconds and the second waits another 15. All times below are simulated.</p>
+  <label>Endpoint behavior
+    <select id="scenario">
+      <option value="503,429,204">Recovers after two failures</option>
+      <option value="401">Rejects the credentials</option>
+      <option value="500,502,503">Stays unavailable</option>
+    </select>
+  </label>
+  <ol aria-label="Delivery timeline" aria-live="polite"></ol>
+</main>
+<script type="module">
+  import { simulate } from "./delivery.mjs";
+  const scenario = document.querySelector("#scenario");
+  const timeline = document.querySelector("ol");
+  function render() {
+    const attempts = simulate(scenario.value.split(",").map(Number));
+    timeline.replaceChildren(...attempts.map(({ time, status, outcome }) => {
+      const row = document.createElement("li");
+      const code = document.createElement("code");
+      const label = document.createElement("strong");
+      code.textContent = "HTTP " + status;
+      label.textContent = outcome;
+      row.append(time + "s", code, label);
+      row.classList.toggle("delivered", outcome === "Delivered");
+      return row;
+    }));
+  }
+  scenario.addEventListener("change", render);
+  render();
+</script>
+</html>
